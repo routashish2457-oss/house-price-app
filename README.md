@@ -7,7 +7,7 @@ Model: Random Forest (R2 about 0.82 on the test set)
     pip install -r requirements.txt
     python train.py            # optional, model.pkl is already included
     uvicorn main:app --reload
-Open http://127.0.0.1:8000 (UI) or http://127.0.0.1:8000/docs (API docs).
+Open http://127.0.0.1:8000 (UI) or http://127.0.0.1:8000/docs.
 
 ## Run with Docker
     docker build -t house-price-app .
