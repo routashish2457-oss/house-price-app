@@ -12,7 +12,7 @@ Then open `http://127.0.0.1:8000` in your browser (API docs at `/docs`).
 ## Run with Docker
     docker build -t house-price-app .
     docker run -p 8000:8000 house-price-app
-Then open `http://127.0.0.1:8000` in your browser (API docs at `/docs`).
+Then open `http://127.0.0.1:8000` in your browser.
 ## Files
 - train.py: cleans data, trains Linear Regression and Random Forest, saves the better one to model.pkl
 - main.py: FastAPI backend, POST /predict and serves the UI
