@@ -1,48 +1,51 @@
+import json
 from pathlib import Path
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).parent
 
-app = FastAPI(title="House Price Predictor")
+app = FastAPI(title="Bengaluru House Price Predictor")
 
-# Load the trained model once, when the app starts
+# Load the trained model and the list of locations once, when the app starts
 model = joblib.load(BASE_DIR / "model.pkl")
+with open(BASE_DIR / "locations.json") as f:
+    LOCATIONS = json.load(f)
 
-# Must be the same order as the columns used in train.py
-FEATURES = [
-    "longitude",
-    "latitude",
-    "housing_median_age",
-    "total_rooms",
-    "total_bedrooms",
-    "population",
-    "households",
-    "median_income",
-]
+# Must be the same columns as used in train.py
+FEATURES = ["location", "total_sqft", "bath", "bhk"]
 
 
 class HouseInput(BaseModel):
-    longitude: float = Field(..., ge=-125, le=-114)
-    latitude: float = Field(..., ge=32, le=42.5)
-    housing_median_age: float = Field(..., ge=1, le=100)
-    total_rooms: float = Field(..., gt=0)
-    total_bedrooms: float = Field(..., gt=0)
-    population: float = Field(..., gt=0)
-    households: float = Field(..., gt=0)
-    median_income: float = Field(..., gt=0, le=20)
+    location: str = Field(..., min_length=1)
+    total_sqft: float = Field(..., ge=300, le=6000)
+    bhk: int = Field(..., ge=1, le=10)
+    bath: int = Field(..., ge=1, le=10)
+
+
+@app.get("/locations")
+def locations():
+    return {"locations": LOCATIONS}
 
 
 @app.post("/predict")
 def predict(data: HouseInput):
-    row = pd.DataFrame([[getattr(data, f) for f in FEATURES]], columns=FEATURES)
-    price = float(model.predict(row)[0])
-    return {"predicted_price": round(price, 2)}
+    # a location the model has not seen is treated as "other"
+    location = data.location if data.location in LOCATIONS else "other"
+    row = pd.DataFrame(
+        [[location, data.total_sqft, data.bath, data.bhk]], columns=FEATURES
+    )
+    lakhs = max(float(model.predict(row)[0]), 0)
+    return {
+        "predicted_price_lakhs": round(lakhs, 2),
+        "predicted_price_rupees": round(lakhs * 100000),
+        "location_used": location,
+    }
 
 
 @app.get("/health")

@@ -1,5 +1,7 @@
 venv
+.venv
 __pycache__
 *.ipynb
 .ipynb_checkpoints
-housing.csv
+Bengaluru_House_Data.csv
+.git
